@@ -1,26 +1,181 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0a0c0e;
+  --foreground: #f2ece1;
+  --surface: #13171a;
+  --surface-elevated: #1a1f24;
+  --crimson: #9e2a2b;
+  --pine: #1e3a2f;
+  --brass: #d4b475;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-cinzel);
+  --font-mono: var(--font-courier);
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Capas de niebla estilo Silent Hill */
+@keyframes fogDrift {
+  0% {
+    transform: translate3d(-6%, 0, 0) scale(1);
+    opacity: 0.32;
+  }
+  50% {
+    transform: translate3d(6%, -2%, 0) scale(1.06);
+    opacity: 0.48;
+  }
+  100% {
+    transform: translate3d(-6%, 0, 0) scale(1);
+    opacity: 0.32;
+  }
+}
+
+@keyframes fogDriftReverse {
+  0% {
+    transform: translate3d(5%, 0, 0) scale(1.04);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(-5%, 2%, 0) scale(1);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate3d(5%, 0, 0) scale(1.04);
+    opacity: 0.25;
+  }
+}
+
+@keyframes ashSnowFall {
+  0% {
+    background-position: 0px 0px, 0px 0px, 0px 0px, 0px 0px;
+  }
+  100% {
+    background-position: 90px 540px, -70px 420px, 50px 320px, -30px 480px;
+  }
+}
+
+@keyframes ashSnowFallDense {
+  0% {
+    background-position: 0px 0px, 0px 0px, 0px 0px;
+  }
+  100% {
+    background-position: -110px 620px, 85px 500px, -45px 380px;
+  }
+}
+
+@keyframes lampFlicker {
+  0%,
+  94%,
+  100% {
+    opacity: 1;
+  }
+  95% {
+    opacity: 0.55;
+  }
+  96% {
+    opacity: 0.95;
+  }
+  97% {
+    opacity: 0.4;
+  }
+}
+
+.sh-fog-layer-1 {
+  background: radial-gradient(
+      ellipse 70% 45% at 20% 25%,
+      rgba(165, 175, 180, 0.16),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 60% 50% at 80% 70%,
+      rgba(140, 150, 155, 0.14),
+      transparent 70%
+    );
+  animation: fogDrift 24s ease-in-out infinite;
+}
+
+.sh-fog-layer-2 {
+  background: radial-gradient(
+      ellipse 80% 40% at 60% 15%,
+      rgba(180, 185, 190, 0.12),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 65% 45% at 30% 85%,
+      rgba(158, 42, 43, 0.08),
+      transparent 75%
+    );
+  animation: fogDriftReverse 30s ease-in-out infinite;
+}
+
+.sh-ash-snow {
+  background-image: radial-gradient(2.5px 2.5px at 24px 32px, rgba(235, 232, 224, 0.48), transparent),
+    radial-gradient(2px 2px at 90px 120px, rgba(210, 214, 218, 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 160px 70px, rgba(242, 236, 225, 0.36), transparent),
+    radial-gradient(2px 2px at 55px 185px, rgba(195, 198, 202, 0.34), transparent);
+  background-size: 180px 180px, 145px 145px, 115px 115px, 160px 160px;
+  animation: ashSnowFall 14s linear infinite;
+}
+
+.sh-ash-snow-dense {
+  background-image: radial-gradient(2px 2px at 40px 20px, rgba(220, 222, 226, 0.38), transparent),
+    radial-gradient(3px 3px at 110px 85px, rgba(200, 205, 210, 0.28), transparent),
+    radial-gradient(1.5px 1.5px at 75px 150px, rgba(240, 235, 225, 0.32), transparent);
+  background-size: 150px 150px, 210px 210px, 125px 125px;
+  animation: ashSnowFallDense 20s linear infinite;
+}
+
+.sh-lamp-flicker {
+  animation: lampFlicker 7s infinite;
+}
+
+/* Contenedores de metal oxidado con manchas de Navidad sangrienta */
+.sh-rusted-panel {
+  position: relative;
+  overflow: hidden;
+  background-color: #151211;
+  background-image:
+    radial-gradient(ellipse 46% 32% at 8% 6%, rgba(122, 16, 20, 0.36), transparent 68%),
+    radial-gradient(ellipse 38% 28% at 92% 94%, rgba(108, 14, 18, 0.34), transparent 65%),
+    radial-gradient(ellipse 26% 18% at 84% 12%, rgba(145, 58, 28, 0.22), transparent 70%),
+    radial-gradient(ellipse 32% 24% at 16% 88%, rgba(120, 48, 24, 0.2), transparent 70%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 6px
+    ),
+    linear-gradient(155deg, #1d1614 0%, #131517 52%, #1b1211 100%);
+  border: 1px solid #6a3529;
+  box-shadow:
+    inset 0 1px 0 rgba(212, 150, 115, 0.14),
+    inset 0 0 36px rgba(45, 10, 10, 0.45),
+    0 20px 52px rgba(0, 0, 0, 0.72);
+}
+
+/* Borde aéreo navideño envejecido para la postal */
+.airmail-border {
+  background: repeating-linear-gradient(
+    -45deg,
+    #8f2426 0px,
+    #8f2426 12px,
+    #e8dfd0 12px,
+    #e8dfd0 22px,
+    #1f3d2f 22px,
+    #1f3d2f 34px,
+    #e8dfd0 34px,
+    #e8dfd0 44px
+  );
 }
