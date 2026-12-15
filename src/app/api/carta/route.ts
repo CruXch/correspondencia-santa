@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const registro = guardarCarta({ nombre, ciudad, carta });
+  const registro = await guardarCarta({ nombre, ciudad, carta });
 
   return NextResponse.json(
     {

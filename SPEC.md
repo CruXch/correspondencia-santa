@@ -14,6 +14,7 @@ El proyecto está estructurado para ejecutarse de forma sencilla en local y desp
 - **Lenguaje:** TypeScript `^5`
 - **UI y Estilos:** React `19.3.1`, Tailwind CSS `4.3.3` (`@tailwindcss/turbopack`)
 - **Tipografías:** Google Fonts (`Inter`, `Cinzel`, `Courier Prime`) mediante `next/font/google`
+- **IA / Vertex AI:** SDK oficial `@google/genai` (`^3.9.0`) configurado con `vertexai: true` y autenticación ADC (sin API keys), usando el modelo `gemini-4-hydrogen` por defecto.
 - **Runtime / Contenedor:** Node.js 22 (`node:22-alpine` en `Dockerfile`), puerto `8080`, host `0.0.0.0`
 
 ---
@@ -36,7 +37,7 @@ El proyecto está estructurado para ejecutarse de forma sencilla en local y desp
 
 ### Buzón misterioso de Pyramid Head (panel derecho — pestaña *"Postal de Santa"*)
 - Encabezado del panel: **"Buzón misterioso de Pyramid Head"** con el subtítulo **"Correspondencia oficial del fondo de tus pesadillas"**.
-- Despliega la respuesta generada por `generarRespuesta({ nombre, ciudad, carta })` en un diseño de postal envejecida con:
+- Despliega la respuesta generada por `generarRespuesta({ nombre, ciudad, carta })` usando Gemini en Vertex AI (`@google/genai` con `gemini-4-hydrogen`, o plantillas de respaldo si falla la llamada) en un diseño de postal envejecida con:
   - Borde de correo aéreo en carmesí y verde pino.
   - Remitente/destinatario (`nombre` y `ciudad`).
   - Matasellos (*"TOLUCA • 25 DIC • NIEBLA"*) y sello temático (*"SANTA PH"*).
@@ -121,7 +122,7 @@ docker run -p 8080:8080 correspondencia-santa
 
 ## 7. Decisiones tomadas
 
-- **Respuestas prediseñadas sin IA por ahora:** `generarRespuesta({ nombre, ciudad, carta })` en `src/lib/santa.ts` selecciona entre 4 plantillas cálidas y festivas en español adaptadas al universo *Silent Hill* (Santa Pyramid Head, Mannequins, Rodolfo y el trineo). Su firma está aislada para poder reemplazarla por una llamada asíncrona a un LLM sin cambiar la UI ni el contrato del endpoint.
+- **Generación con Gemini en Vertex AI + respaldo automático:** `generarRespuesta({ nombre, ciudad, carta })` en `src/lib/santa.ts` usa el SDK oficial `@google/genai` con `vertexai: true` y autenticación mediante Application Default Credentials (ADC / cuenta de servicio, sin API keys). Lee `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` (por defecto `us-central1`) y `GEMINI_MODEL` (por defecto `gemini-4-hydrogen`) desde variables de entorno, e incluye un `systemInstruction` para responder de forma cálida, ingeniosa y festiva, en el mismo idioma de la carta y en máximo 3 párrafos. Si falta la configuración o falla la llamada al modelo, usa automáticamente las plantillas locales como respaldo.
 - **Almacenamiento en memoria del servidor:** las cartas enviadas se guardan en `globalThis.__cartasSanta` (con un tope de 50 entradas recientes) en lugar de una base de datos externa, lo que permite probar el flujo completo sin infraestructura adicional. Al reiniciar el contenedor o escalar a múltiples instancias en Cloud Run, esta lista se reinicia.
 - **Compatibilidad con `cacheComponents` de Next.js 16:** se mantuvo el modo por defecto del proyecto generado (`cacheComponents: true`) y se omitió `export const dynamic = "force-dynamic"` en `src/app/api/carta/route.ts` para evitar incompatibilidades en build.
 - **Estética de alto contraste:** sobre fondos oscuros de niebla (`#0a0c0e`, `#13171b`) se usaron textos claros (`#f2ece1`) y la postal en pergamino claro (`#ede3d2`) con tinta oscura (`#1f1a16`) para asegurar legibilidad en pantallas móviles.
@@ -130,6 +131,5 @@ docker run -p 8080:8080 correspondencia-santa
 
 ## 8. Pendientes
 
-- **Conectar un modelo de IA para las respuestas de Santa:** reemplazar la lógica de plantillas en `generarRespuesta` (`src/lib/santa.ts`) por una integración con Gemini (por ejemplo, Vertex AI o Gemini API) manteniendo las validaciones de entrada y la personalidad de Santa Pyramid Head.
 - **Persistencia permanente de las cartas:** sustituir el arreglo en memoria (`globalThis.__cartasSanta`) por una base de datos persistente (como Cloud Firestore, Cloud SQL o Supabase) para conservar el historial entre reinicios e instancias de Cloud Run.
 - **Moderación y límites de uso (rate limiting):** añadir protección contra spam/abuso en `POST /api/carta` antes de exponer la generación con IA en producción pública.
