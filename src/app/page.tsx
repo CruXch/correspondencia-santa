@@ -135,15 +135,26 @@ export default function HomePage() {
 
       const data = (await res.json()) as {
         error?: string;
+        respuesta?: string;
         carta?: CartaRegistro;
       };
 
-      if (!res.ok || !data.carta) {
+      const respuestaTexto = data.respuesta ?? data.carta?.respuesta;
+      if (!res.ok || !respuestaTexto) {
         setError(data.error ?? "No se pudo entregar tu carta entre la niebla.");
         return;
       }
 
-      setPostalActual(data.carta);
+      setPostalActual(
+        data.carta ?? {
+          id: crypto.randomUUID(),
+          nombre: nombreLimpio,
+          ciudad: ciudadLimpia,
+          carta: cartaLimpia,
+          respuesta: respuestaTexto,
+          fecha: new Date().toISOString(),
+        }
+      );
       setCarta("");
       await cargarRecientes();
     } catch {
