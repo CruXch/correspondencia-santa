@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { guardarCartaFirestore } from "@/lib/firestore";
 import {
-  guardarCarta,
+  generarRespuesta,
   MAX_CARTA_LENGTH,
   obtenerCartasRecientes,
 } from "@/lib/santa";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   const cartas = obtenerCartasRecientes();
@@ -53,12 +56,30 @@ export async function POST(request: Request) {
     );
   }
 
-  const registro = await guardarCarta({ nombre, ciudad, carta });
+  const respuesta = await generarRespuesta({ nombre, ciudad, carta });
+
+  // Si Firestore falla, guardarCartaFirestore registra el error en logs y retorna null,
+  // permitiendo que la respuesta de Santa llegue igualmente al usuario.
+  const firestoreId = await guardarCartaFirestore({
+    nombre,
+    ciudad,
+    carta,
+    respuesta,
+  });
+
+  const fecha = new Date().toISOString();
 
   return NextResponse.json(
     {
-      carta: registro,
-      respuesta: registro.respuesta,
+      respuesta,
+      carta: {
+        id: firestoreId ?? crypto.randomUUID(),
+        nombre,
+        ciudad,
+        carta,
+        respuesta,
+        fecha,
+      },
     },
     { status: 201 }
   );

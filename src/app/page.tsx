@@ -1,7 +1,22 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import type { CartaRegistro } from "@/lib/santa";
+
+interface PostalVista {
+  id: string;
+  nombre: string;
+  ciudad: string;
+  respuesta: string;
+  fecha: string;
+}
+
+interface CartaRecienteItem {
+  id: string;
+  nombre: string;
+  ciudad: string;
+  respuesta: string;
+  createdAt: string;
+}
 
 const MAX_CARTA = 500;
 
@@ -51,16 +66,18 @@ export default function HomePage() {
   const [tabActiva, setTabActiva] = useState<TabBuzon>("postal");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [postalActual, setPostalActual] = useState<CartaRegistro | null>(null);
+  const [postalActual, setPostalActual] = useState<PostalVista | null>(null);
 
-  const [cartasRecientes, setCartasRecientes] = useState<CartaRegistro[]>([]);
+  const [cartasRecientes, setCartasRecientes] = useState<CartaRecienteItem[]>(
+    []
+  );
   const [cargandoRecientes, setCargandoRecientes] = useState(true);
 
   const cargarRecientes = useCallback(async () => {
     try {
-      const res = await fetch("/api/carta", { cache: "no-store" });
+      const res = await fetch("/api/cartas", { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json()) as { cartas?: CartaRegistro[] };
+      const data = (await res.json()) as { cartas?: CartaRecienteItem[] };
       if (Array.isArray(data.cartas)) {
         setCartasRecientes(data.cartas);
       }
@@ -74,9 +91,9 @@ export default function HomePage() {
   useEffect(() => {
     let activo = true;
 
-    fetch("/api/carta", { cache: "no-store" })
+    fetch("/api/cartas", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { cartas?: CartaRegistro[] } | null) => {
+      .then((data: { cartas?: CartaRecienteItem[] } | null) => {
         if (activo && data && Array.isArray(data.cartas)) {
           setCartasRecientes(data.cartas);
         }
@@ -136,7 +153,13 @@ export default function HomePage() {
       const data = (await res.json()) as {
         error?: string;
         respuesta?: string;
-        carta?: CartaRegistro;
+        carta?: {
+          id?: string;
+          nombre?: string;
+          ciudad?: string;
+          respuesta?: string;
+          fecha?: string;
+        };
       };
 
       const respuestaTexto = data.respuesta ?? data.carta?.respuesta;
@@ -145,16 +168,13 @@ export default function HomePage() {
         return;
       }
 
-      setPostalActual(
-        data.carta ?? {
-          id: crypto.randomUUID(),
-          nombre: nombreLimpio,
-          ciudad: ciudadLimpia,
-          carta: cartaLimpia,
-          respuesta: respuestaTexto,
-          fecha: new Date().toISOString(),
-        }
-      );
+      setPostalActual({
+        id: data.carta?.id ?? crypto.randomUUID(),
+        nombre: data.carta?.nombre ?? nombreLimpio,
+        ciudad: data.carta?.ciudad ?? ciudadLimpia,
+        respuesta: respuestaTexto,
+        fecha: data.carta?.fecha ?? new Date().toISOString(),
+      });
       setCarta("");
       await cargarRecientes();
     } catch {
@@ -171,8 +191,14 @@ export default function HomePage() {
     setCarta(texto.slice(0, MAX_CARTA));
   }
 
-  function verPostalDeLista(registro: CartaRegistro) {
-    setPostalActual(registro);
+  function verPostalDeLista(registro: CartaRecienteItem) {
+    setPostalActual({
+      id: registro.id,
+      nombre: registro.nombre,
+      ciudad: registro.ciudad,
+      respuesta: registro.respuesta,
+      fecha: registro.createdAt,
+    });
     setTabActiva("postal");
   }
 
@@ -570,11 +596,11 @@ export default function HomePage() {
                             </span>
                           </div>
                           <span className="font-mono text-xs text-[#9ca3af]">
-                            {formatearFecha(item.fecha)}
+                            {formatearFecha(item.createdAt)}
                           </span>
                         </div>
                         <p className="mt-2 line-clamp-2 text-sm text-[#c8c1b6]">
-                          “{item.carta}”
+                          “{item.respuesta}”
                         </p>
                         <div className="mt-3 flex justify-end">
                           <button

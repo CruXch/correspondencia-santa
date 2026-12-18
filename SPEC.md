@@ -14,7 +14,8 @@ El proyecto está estructurado para ejecutarse de forma sencilla en local y desp
 - **Lenguaje:** TypeScript `^5`
 - **UI y Estilos:** React `19.3.1`, Tailwind CSS `4.3.3` (`@tailwindcss/turbopack`)
 - **Tipografías:** Google Fonts (`Inter`, `Cinzel`, `Courier Prime`) mediante `next/font/google`
-- **IA / Vertex AI:** SDK oficial `@google/genai` (`^3.9.0`) configurado con `vertexai: true` y autenticación ADC (sin API keys), usando el modelo `gemini-4-hydrogen` por defecto.
+- **IA / Vertex AI:** SDK oficial `@google/genai` (`^3.9.0`) configurado con `vertexai: true` y autenticación ADC (sin API keys), usando el modelo `gemini-3.8-flash` por defecto en ubicación `global`.
+- **Persistencia:** Google Cloud Firestore (`@google-cloud/firestore`) con autenticación ADC (sin API keys ni JSON de credenciales).
 - **Runtime / Contenedor:** Node.js 22 (`node:22-alpine` en `Dockerfile`), puerto `8080`, host `0.0.0.0`
 
 ---
@@ -44,9 +45,9 @@ El proyecto está estructurado para ejecutarse de forma sencilla en local y desp
   - Firma de **Santa Pyramid Head**, menciones a los **Mannequins**, **Rodolfo** y el **trineo**, y fecha de envío formateada.
 
 ### Cartas recientes (panel derecho — pestaña *"Cartas recientes"*)
-- Consulta `GET /api/carta` al cargar la página y tras cada envío exitoso.
-- Muestra un contador con el total de cartas recientes en memoria.
-- Lista cada carta con el nombre, ciudad, fecha/hora y extracto del mensaje, junto con un botón **"Ver postal de Santa"** para reabrir su postal en la primera pestaña.
+- Consulta `GET /api/cartas` (`export const dynamic = "force-dynamic"`) al cargar la página y tras cada envío exitoso.
+- Devuelve las 20 cartas más recientes ordenadas por `createdAt` descendente con únicamente `id`, `nombre`, `ciudad`, `respuesta` y `createdAt`.
+- Muestra un contador con el total de cartas recientes y un botón **"Ver postal de Santa"** para abrir cada respuesta en la primera pestaña.
 
 ---
 
@@ -123,8 +124,8 @@ docker run -p 8080:8080 correspondencia-santa
 ## 7. Decisiones tomadas
 
 - **Generación con Gemini en Vertex AI + respaldo automático:** `generarRespuesta({ nombre, ciudad, carta })` en `src/lib/santa.ts` usa el SDK oficial `@google/genai` con `vertexai: true` y autenticación mediante Application Default Credentials (ADC / cuenta de servicio, sin API keys). Lee `GOOGLE_CLOUD_PROJECT` (por defecto `gdp-event-4jcuid`), `GOOGLE_CLOUD_LOCATION` (por defecto `global`) y `GEMINI_MODEL` (por defecto `gemini-3.8-flash`) desde variables de entorno, e incluye un `systemInstruction` para responder de forma cálida, ingeniosa y festiva, en el mismo idioma de la carta y en máximo 3 párrafos. Si falla la llamada al modelo, usa automáticamente las plantillas locales como respaldo.
-- **Almacenamiento en memoria del servidor:** las cartas enviadas se guardan en `globalThis.__cartasSanta` (con un tope de 50 entradas recientes) en lugar de una base de datos externa, lo que permite probar el flujo completo sin infraestructura adicional. Al reiniciar el contenedor o escalar a múltiples instancias en Cloud Run, esta lista se reinicia.
-- **Compatibilidad con `cacheComponents` de Next.js 16:** se mantuvo el modo por defecto del proyecto generado (`cacheComponents: true`) y se omitió `export const dynamic = "force-dynamic"` en `src/app/api/carta/route.ts` para evitar incompatibilidades en build.
+- **Persistencia en Cloud Firestore con tolerancia a fallos:** cada carta enviada se guarda en la colección `cartas` (`nombre`, `ciudad`, `carta`, `respuesta`, `createdAt: FieldValue.serverTimestamp()`) usando `@google-cloud/firestore` con ADC (solo en el servidor). Si falla el guardado, el error se registra en logs (`console.error`) y la respuesta de Santa igual se devuelve al usuario.
+- **Endpoint dinámico `GET /api/cartas`:** usa `export const dynamic = "force-dynamic"` (retirando `cacheComponents: true` en `next.config.ts` para compatibilidad en Next.js 16) y devuelve solo `id`, `nombre`, `ciudad`, `respuesta` y `createdAt`.
 - **Estética de alto contraste:** sobre fondos oscuros de niebla (`#0a0c0e`, `#13171b`) se usaron textos claros (`#f2ece1`) y la postal en pergamino claro (`#ede3d2`) con tinta oscura (`#1f1a16`) para asegurar legibilidad en pantallas móviles.
 
 ---
